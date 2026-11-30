@@ -20,8 +20,8 @@ jobs:
         with:
           # GOTOOLCHAIN=local makes this pin real. It tracks the newest patch
           # release because govulncheck reports stdlib vulnerabilities against the
-          # building toolchain; the go directive stays at the dependency floor (ADR 0017).
-          go-version: "1.26.9"
+          # building toolchain; the go directive stays at the dependency floor (ADR 0024).
+          go-version: "1.26.11"
 
       - name: Discover modules
         id: modules
