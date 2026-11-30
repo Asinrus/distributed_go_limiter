@@ -15,9 +15,9 @@ passes against all five.
 | Path | Contents |
 |------|----------|
 | `ai-context/README.md` | This guide. |
-| `ai-context/tasks/` | One file per work item (dev or investigation), created by the Architect — including the **Test scenarios** section Dev and the Tester both work from (`ai-context/tasks/README.md`). Moves to `ai-context/done/` only when the tester agent confirms both `/verify` and an end-to-end run pass. `next-roadmap.md` in the same folder is the standing queue index (not itself a work item, doesn't move to `done/`). |
-| `ai-context/done/` | Completed, tester-verified task files. |
-| `docs/adr/` | One file per ratified decision that's hard to reverse, surprising without context, and the result of a real trade-off — see `docs/adr/0007-tasks-done-workflow.md`. |
+| GitHub Issues | Every open work item (dev or investigation), one issue per ticket, with triage labels and native "blocked by" edges — see "Tickets" below and `docs/adr/0025-work-items-live-in-github-issues.md`. |
+| `ai-context/done/` | History: task files gated under the retired file tracker. Nothing new is added. |
+| `docs/adr/` | One file per ratified decision that's hard to reverse, surprising without context, and the result of a real trade-off — see `docs/adr/0025-work-items-live-in-github-issues.md`. |
 | `docs/client/` | User-facing backend docs (`redis.md`, `postgres.md`, `mongodb.md`, `etcd.md`). |
 | `.claude/agents/` | `architect.md`, `dev.md`, `investigator.md`, `tester.md` — the roles below, in executable form. |
 | `.claude/commands/` | `/verify` — full suite across every workspace module; dispatches the investigator on failure. |
@@ -25,8 +25,8 @@ passes against all five.
 
 `docs/internal/` no longer exists — it was gitignored, local-only, and absent
 from this workspace entirely. Its role is split between `docs/adr/`
-(committed decisions) and `ai-context/tasks/` (committed work items,
-including what used to be `problem_reports/`).
+(committed decisions) and GitHub Issues (work items, including what used to be
+`problem_reports/`).
 
 ## Roles & process
 The four roles are dispatchable subagents; **their agent files are the
@@ -34,18 +34,18 @@ authoritative definition** — read those, not a paraphrase here.
 
 | Role | Model | Definition | Owns |
 |------|-------|-----------|------|
-| Architect | opus | `.claude/agents/architect.md` | `docs/adr/`, `ai-context/tasks/` (creates), `CLAUDE.md`'s convention sections |
+| Architect | opus | `.claude/agents/architect.md` | `docs/adr/`, ticket specs (AC ids, Test scenarios), `CLAUDE.md`'s convention sections |
 | Dev | sonnet | `.claude/agents/dev.md` | Go source, tests, `CLAUDE.md`'s code-map sections |
-| Investigator | sonnet | `.claude/agents/investigator.md` | Writes findings into the task file it's given |
-| Tester | haiku | `.claude/agents/tester.md` | Moves `ai-context/tasks/*` → `ai-context/done/*` — the only role that does |
+| Investigator | sonnet | `.claude/agents/investigator.md` | Posts findings as a comment on the issue it's given |
+| Tester | haiku | `.claude/agents/tester.md` | Closes the issue once both gates pass — the only role that does |
 
 **Failure-handling loop** (the part no single agent file encodes) — on any
 verification failure (build error, failing test, unmet criterion): the
-Architect opens (or points at) a task in `ai-context/tasks/`; the Investigator
-appends findings to it (symptom, failing AC id, root cause, defect-vs-spec-gap)
-and that routing triggers Dev (code fix) or Architect (spec/design fix). Loop
+Architect opens (or points at) an issue; the Investigator comments its
+findings on it (symptom, failing AC id, root cause, defect-vs-spec-gap) and
+that routing triggers Dev (code fix) or Architect (spec/design fix). Loop
 until the criteria pass, then the Tester independently reruns `/verify` plus a
-small end-to-end scenario and only then moves the file to `ai-context/done/`.
+small end-to-end scenario and only then closes the issue.
 `/verify` (`.claude/commands/verify.md`) runs the suite and dispatches the
 Investigator on failure automatically, so the loop starts without anyone
 remembering to start it.
@@ -65,8 +65,24 @@ remembering to start it.
   a response shape, or a degradation policy.
 - Postgres v1: `SELECT … FOR UPDATE` only (advisory-lock strategy deferred).
 
+## Tickets
+An issue body follows the to-tickets shape (What to build, Acceptance criteria,
+Blocked by) plus two sections this repo requires:
+
+- **Test scenarios** (`docs/adr/0013-architect-scopes-test-coverage.md`) —
+  **black-box (tester, Gate 2):** what `e2e/k6/run-sandbox.sh <backend>` must
+  show (request sequence, accept/reject counts); the tester runs these and
+  invents none. **Unit / integration (Dev):** the behaviours Dev must pin, by
+  AC id. Describe behaviour, not test mechanics. No black-box surface? Say so
+  in one line rather than dropping the section.
+- **Closed questions** — each ruling with its reason and what was rejected, so
+  it is not reopened.
+
+Cite the symbol, not `path:line`, unless the line itself is the point — a wrong
+line number reads as correct. Only `ready-for-agent` issues are picked up by an
+implementing agent; a blocked one is not started until its blockers close.
+
 ## Status
-There is no single progress-tracker file (`ai-context/PLANS.md` was retired, see
-`docs/adr/0016-retire-plans-md.md`). What changed and why: `git log` on `main` plus
-`docs/adr/`. What's done: `ai-context/done/`. What's queued: `ai-context/tasks/next-roadmap.md`.
+What changed and why: `git log` on `main` plus `docs/adr/`. What's done: closed
+issues (and `ai-context/done/` for earlier work). What's queued: open issues.
 Build/test quick reference is in `../CLAUDE.md`; `/verify` runs the suite.

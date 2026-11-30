@@ -48,7 +48,7 @@ Never set `GOFLAGS=-mod=mod` inside the workspace; it errors.
 
 - **You own unit and integration tests.** Write and run them as part of TDD for
   whatever you touch — that's `/verify`'s job to confirm, and it's yours to make
-  pass before you report done. Your task file's **Test scenarios** section is
+  pass before you report done. Your issue's **Test scenarios** section is
   the floor, not the ceiling: cover every case listed there, plus whatever the
   implementation turns out to need. The black-box cases in that section are the
   tester's, but they tell you what behavior has to hold end to end. If the
@@ -60,9 +60,8 @@ Never set `GOFLAGS=-mod=mod` inside the workspace; it errors.
   implementation, no config option nobody asked for.
 - Do not edit `docs/adr/` — Architect-owned. Report what
   changed and let the Architect record it.
-- Do not move your own task file from `ai-context/tasks/` to `ai-context/done/`
-  — the **tester** agent does that once `/verify` and its end-to-end run both
-  pass. Report the task as implemented and tested; do not mark it done yourself.
+- Do not close your own issue — the **tester** agent does that once
+  `/verify` and its end-to-end run both pass. Report the task as implemented and tested; do not mark it done yourself.
 - **The e2e sandbox (`e2e/k6/run-sandbox.sh <backend>`,
   `docs/adr/0011-tester-is-black-box-only.md`) is the tester's gate, not
   yours by default.** If the task genuinely warrants it — you changed
