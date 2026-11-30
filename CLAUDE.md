@@ -17,21 +17,12 @@ row lock). The client reads bytes → runs the math in `core` → writes bytes b
 atomically. So the algorithm lives once, in `core`.
 
 ## Process & context
-Roles, process, and progress live in **`ai-context/`** (start with
-`ai-context/README.md`; `ai-context/tasks/next-roadmap.md` is the current
-architect-owned progress tracker). User-facing backend docs are in
-`docs/client/`. Ratified decisions are recorded as ADRs in `docs/adr/`; work
-items track through `ai-context/tasks/` → `ai-context/done/`.
+Work items are GitHub issues (see `docs/agents/issue-tracker.md`); ratified
+decisions are ADRs in `docs/adr/`; the glossary is `CONTEXT.md`. User-facing
+backend docs are in `docs/client/`.
 
-## Vocabulary
-Three words, used precisely; they are not interchangeable.
-
-- **vendor** — the external system (Redis, Postgres, MongoDB, etcd).
-- **store** — our adapter implementing `core.CASStore` / `core.LockStore`.
-- **backend** — the Go module shipping one (`redisstore/`).
-
-"Provider" is retired except inside the ratified **provider-swap** / AC-46
-phrase, which is frozen wording.
+Idea to ship: `/grill-with-docs` → `/to-spec` → `/to-tickets` → implement per
+ticket.
 
 ## Invariants the layout must keep
 The root is a `go.work` workspace, **not** a module — build/test per module.
@@ -91,3 +82,17 @@ failures to the investigator. Gotchas for running `go` by hand:
 - The four container-backed modules need a Docker-compatible runtime; podman
   setup is in `.claude/commands/verify.md`.
 - `testcontainers-go` v0.33.0 has no `TerminateContainer` helper — use `ctr.Terminate(ctx)`.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `Asinrus/distributed_go_limiter`, via `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` at the root plus `docs/adr/`. See `docs/agents/domain.md`.
