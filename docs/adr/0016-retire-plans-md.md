@@ -108,6 +108,8 @@ rather than a silent contradiction.
 
 ## Consequence
 
+*(Superseded by `docs/adr/0025-work-items-live-in-github-issues.md`: the
+queue is GitHub Issues and `next-roadmap.md` is deleted.)*
 `ai-context/tasks/next-roadmap.md` is confirmed as the standing queue index
 beside `ai-context/tasks/`'s per-item files — it isn't a work item itself (its
 own preamble already says so) and doesn't move to `done/`; it simply isn't

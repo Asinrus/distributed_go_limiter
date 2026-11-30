@@ -68,8 +68,8 @@ replica keeps its own count and doubling the replicas silently doubles the real 
 - [`docs/client/mongodb.md`](docs/client/mongodb.md) — schema, TTL cleanup, server
   configuration.
 - [`docs/client/etcd.md`](docs/client/etcd.md) — options, TTL cleanup, what is stored.
-- `ai-context/` — process, roles, and progress (`ai-context/tasks/next-roadmap.md`
-  tracker, `ai-context/tasks/` → `ai-context/done/` work items).
+- [GitHub Issues](https://github.com/Asinrus/distributed_go_limiter/issues) — open
+  work; `ai-context/` — process and roles; `CONTEXT.md` — domain glossary.
 - `docs/adr/` — ratified architecture decisions, one file each.
 - `CLAUDE.md` — code map + build/test commands.
 
@@ -91,8 +91,8 @@ backend was tested against is the `require` line in that backend's `go.mod`
 (`docs/adr/0021-modules-version-independently-after-v0-1-0.md`).
 This is pre-v1.0: the Go compatibility promise doesn't bind yet, and the stored
 byte layout is explicitly allowed to change (see each `docs/client/*.md`'s
-"what is stored"/"schema" section). See `ai-context/tasks/next-roadmap.md` for
-what's next.
+"what is stored"/"schema" section). See the
+[issues](https://github.com/Asinrus/distributed_go_limiter/issues) for what's next.
 
 ## Test
 The repo root is a `go.work` workspace (not a module), so build/test per module —

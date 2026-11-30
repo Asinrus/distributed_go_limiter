@@ -1,5 +1,9 @@
 # Work items track through `ai-context/tasks/` → `ai-context/done/`, not `docs/internal/`
 
+**Superseded by `docs/adr/0025-work-items-live-in-github-issues.md`.** Work
+items are GitHub issues now; `ai-context/done/` is kept as history only. The
+tester-closes-the-item gate below survives into 0025.
+
 Design/investigation detail previously lived in `docs/internal/` — gitignored,
 local-only, and consequently absent from this workspace entirely (no commit
 ever added it, and no reference copy existed here). That made "the process"
