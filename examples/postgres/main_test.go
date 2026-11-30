@@ -77,12 +77,11 @@ func TestAC65_StoreFailureBodyIsFixed(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h(rec, req)
 
-	if rec.Code != http.StatusServiceUnavailable && rec.Code != http.StatusInternalServerError {
-		t.Fatalf("status %d, want 503 or 500", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status %d, want 503", rec.Code)
 	}
-	body := rec.Body.String()
-	if strings.Contains(body, "203.0.113.7") || strings.Contains(body, "127.0.0.1") || strings.Contains(body, "core:") {
-		t.Errorf("body leaks internals: %q", body)
+	if got, want := rec.Body.String(), "rate limiter unavailable\n"; got != want {
+		t.Errorf("body %q, want %q", got, want)
 	}
 	if !strings.Contains(logs.String(), "203.0.113.7") {
 		t.Errorf("error not logged: %q", logs.String())
