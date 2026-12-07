@@ -41,8 +41,19 @@ export const options = {
     accepted_total: ['count==5'],
     rejected_total: ['count==3'],
     'checks{scenario:refill}': ['rate==1'],
+    'checks{check:429 carries Retry-After in 1..12}': ['rate==1'],
   },
 };
+
+// One token refills every 12s, so a rejection waits at most 12s.
+function checkRetryAfter(res) {
+  check(res, {
+    '429 carries Retry-After in 1..12': (r) => {
+      const v = r.headers['Retry-After'];
+      return /^\d+$/.test(v || '') && Number(v) >= 1 && Number(v) <= 12;
+    },
+  });
+}
 
 export function burst() {
   const res = http.get(`${BASE_URL}/`);
@@ -53,6 +64,7 @@ export function burst() {
     accepted_total.add(1);
   } else if (res.status === 429) {
     rejected_total.add(1);
+    checkRetryAfter(res);
   }
 }
 
@@ -72,4 +84,5 @@ export function refill() {
 
   const emptyAgain = http.get(`${BASE_URL}/`);
   check(emptyAgain, { 'bucket empty again right after': (r) => r.status === 429 });
+  checkRetryAfter(emptyAgain);
 }
