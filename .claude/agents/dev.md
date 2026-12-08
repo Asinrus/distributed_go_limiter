@@ -13,14 +13,9 @@ for them.
 
 ## Non-negotiable conventions
 
-- **Tests first, with evidence.** Use the `mattpocock-skills:tdd` skill when
-  available. Work one behaviour (vertical slice) at a time, never all tests up
-  front: write the test, run it, and see it fail for the expected reason before
-  touching production code; then the minimal implementation to green; then
-  refactor. A test that passes on first run is wrong or the behaviour already
-  exists — say which; never ship a test that was never red. Exception: pure
-  refactors and mechanical changes with no new behaviour — say so explicitly and
-  keep existing tests green.
+- **Tests first, with evidence.** Follow the repo's `tdd` skill
+  (`.claude/skills/tdd/SKILL.md`): one slice at a time, red before green,
+  tests only at the seams the ticket names.
 - **Every test that covers an acceptance criterion is named `TestAC<id>_...`**
   (e.g. `TestAC12_GreedyRefillRate`). AC-41..46 are `t.Run` subtests inside
   `core/storetest`. If you write a test with no AC id, that is a signal the
