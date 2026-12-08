@@ -21,42 +21,44 @@ Work items are GitHub issues (see `docs/agents/issue-tracker.md`); ratified
 decisions are ADRs in `docs/adr/`; the glossary is `CONTEXT.md`. User-facing
 backend docs are in `docs/client/`.
 
-Idea to ship: `/grill-with-docs` → `/to-spec` → `/to-tickets` → implement per
-ticket.
+## Map
+Read this first; load only the row you are working in.
 
-## Invariants the layout must keep
-The root is a `go.work` workspace, **not** a module — build/test per module.
+| Path | What it is | Read first / skip |
+|---|---|---|
+| `core/` | Token-bucket math, `Bucket` API, `core/storetest` suite | `core/CLAUDE.md` |
+| `redisstore/` `pgstore/` `mongostore/` `etcdstore/` | One backend each | the dir's `CLAUDE.md`, then `docs/client/<vendor>.md` |
+| `examples/` | One `main` per backend; `net/http` lives here | `examples/CLAUDE.md` |
+| `e2e/k6/` | Black-box e2e, run by the `tester` | `run-sandbox.sh`; skip source |
+| `docs/client/` | Consumer docs, one per backend | the backend you touch only |
+| `docs/adr/` | Ratified decisions | grep by topic; do not read them all |
+| `docs/agents/` | Skill config (tracker, labels, domain) and shared backend context | `backend.md` for backend work |
+| `ai-context/done/` | Frozen history | skip unless tracing a past decision; links are not re-verified |
 
-- `core` has **zero external runtime deps** and is **transport-agnostic**: no
-  `net/http`, no gRPC, no middleware. Store failures surface as `core.ErrStore`
-  and the caller picks fail-open vs fail-closed.
-- `core/storetest` is stdlib `testing` only. Every backend runs the SAME suite;
-  this is how provider-swap (AC-46) is proven.
-- `examples/` has one `main` per backend and is where `net/http` lives. It is
-  deliberately un-abstracted — no shared package between them — so the library
-  call is never one hop away from `main()`.
+## Task routing
+
+| Task | Entry point | Read |
+|---|---|---|
+| New idea or feature | `/grill-with-docs` -> `/to-spec` -> `/to-tickets` | `CONTEXT.md`, `docs/adr/` by topic |
+| Implement a ticket | `dev` agent (TDD gate), then `tester` | the ticket, the target dir's `CLAUDE.md` |
+| Hard bug or flaky test | `/diagnosing-bugs` or the `investigator` agent | the failing module |
+| Run the suite | `/verify` | `.claude/commands/verify.md` |
+| Incoming issues | `/triage` | `docs/agents/triage-labels.md` |
+| Hard-to-reverse decision | ADR via `/domain-modeling` | `docs/adr/` |
+
+## Invariants
+- The root is a `go.work` workspace, **not** a module: build/test per module.
+- Provider-swap (AC-46) is proven by every backend running the same `core/storetest` suite.
 
 ## Conventions
 - **TDD, tests first.** The acceptance criteria are the contract; each has a
   stable ID referenced from the test name (`TestAC12_...`). There is no standing
   AC registry — `grep -rn 'AC-'` is the index (and the way to find the next free
-  ID; check open PRs too) — and the shared `core/storetest` suite is their
-  executable form.
+  ID; check open PRs too).
 - **Comments earn their place.** Godoc on every exported symbol, plus comments that
   explain a *why* the code cannot. No restating the code, no tutorial narrative.
   A deliberate trade-off gets a comment naming its limit and what would justify
   revisiting it.
-- **v1 = single bandwidth per bucket.** Deferred: multi-bandwidth, async, verbose
-  diagnostics, optimization/batching, config replacement + versioning, grid providers.
-- New distributed backend = implement `core.CASStore` **or** `core.LockStore`, then
-  `core.NewCASProxyManager` / `core.NewLockProxyManager`, then run `storetest.Run` against it.
-  A backend with store-level settings of its own defines an `Option` type and a
-  `WithProxyOption` to forward core's (redisstore, pgstore, etcdstore); one with none
-  takes `core.ProxyOption` directly (mongostore). Both shapes are correct.
-- Time source: local buckets use a monotonic clock; distributed use wall-clock epoch
-  (shared across nodes). The distributed clock is injectable via `WithClock`
-  (a `core.ProxyOption`); `NewLocalBucket` takes no options — the local path
-  injects through the unexported `newLocalBucketClock`, for tests in `core` only.
 
 ## Go version
 The `go` directive is per module: each `go.mod` states the floor its own
@@ -81,7 +83,6 @@ failures to the investigator. Gotchas for running `go` by hand:
 - Do NOT set `GOFLAGS=-mod=mod` inside the workspace (it errors).
 - The four container-backed modules need a Docker-compatible runtime; podman
   setup is in `.claude/commands/verify.md`.
-- `testcontainers-go` v0.33.0 has no `TerminateContainer` helper — use `ctr.Terminate(ctx)`.
 
 ## Agent skills
 
