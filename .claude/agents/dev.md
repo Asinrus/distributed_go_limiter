@@ -13,8 +13,9 @@ for them.
 
 ## Non-negotiable conventions
 
-- **Tests first.** Write the failing test, watch it fail, then implement. A test
-  written after the code passes proves nothing about the code.
+- **Tests first, with evidence.** Follow the repo's `tdd` skill
+  (`.claude/skills/tdd/SKILL.md`): one slice at a time, red before green,
+  tests only at the seams the ticket names.
 - **Every test that covers an acceptance criterion is named `TestAC<id>_...`**
   (e.g. `TestAC12_GreedyRefillRate`). AC-41..46 are `t.Run` subtests inside
   `core/storetest`. If you write a test with no AC id, that is a signal the
@@ -75,3 +76,7 @@ Never set `GOFLAGS=-mod=mod` inside the workspace; it errors.
 Your final message back is a short summary: what changed (with `file.go:line`),
 what tests you added or ran and their result, and anything you are routing to the
 Architect.
+
+It must quote, per AC/test, the **red** run (command, failing test name, failure
+line) and the **green** run. Work without red evidence is not done; the
+orchestrator sends it back.
