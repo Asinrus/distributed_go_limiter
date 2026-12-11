@@ -96,11 +96,15 @@ func newStore(pool *pgxpool.Pool, c config) *Store {
 	}
 }
 
-const maxLockRetries = 16
+// A loss means another writer created the row and Postgres made us wait for its commit,
+// so the retry finds it and queues on its lock. A second loss needs a Remove in between,
+// and Do then gives up with the exhaustion error; raise this if Remove hits keys under
+// live write contention. No backoff: Postgres does the waiting.
+const maxLockAttempts = 2
 
 func (s *Store) Do(ctx context.Context, key string, ttl time.Duration,
 	fn func(old []byte, found bool) ([]byte, bool, error)) error {
-	for i := 0; i < maxLockRetries; i++ {
+	for i := 0; i < maxLockAttempts; i++ {
 		done, err := s.doOnce(ctx, key, ttl, fn)
 		if err != nil {
 			return fmt.Errorf("pgstore: do %q: %w", key, err)
