@@ -55,6 +55,9 @@ func TestRedisConformance(t *testing.T) {
 	storetest.Run(t, func(now func() int64) *core.ProxyManager {
 		return redisstore.NewProxyManager(rdb, redisstore.WithProxyOption(core.WithClock(now)))
 	})
+	t.Run("AC52_StoreHonoursDeadContext", func(t *testing.T) {
+		storetest.RunCASStore(t, func() core.CASStore { return redisstore.NewTestStore(rdb) })
+	})
 }
 
 // AC-45: expire-after-write on Redis (short TTL + real wait).
