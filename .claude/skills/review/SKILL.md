@@ -27,18 +27,11 @@ section of `REVIEW.md`:
 - **Standards** — § Standards and § Smells. Diff only.
 - **Spec** — § Spec, the ticket text, and `git log <ref>..HEAD`.
 
-Each returns findings only, one per entry:
-- the ID or smell name;
-- the severity `REVIEW.md` gives it (a smell lowered: the reason);
-- `path:line` and the quoted hunk;
-- Spec only: the quoted ticket line it rests on;
-- one line on what is wrong.
-
-Neither fixes anything. A problem with no ID or smell is not a finding: list it
+Each returns findings only, in the form the top of `REVIEW.md` sets, plus
+`path:line` and one line on what is wrong. Neither fixes anything. A problem with no ID or smell is not a finding: list it
 under "Outside the checklist", without a severity.
 
 ## 4. Report
-Two sections, **Standards** and **Spec**, side by side. Each finding as
-returned, grouped by severity within its axis. Never merge the axes into one
-ranking or one verdict. An axis with no findings says "none"; a skipped one
-says why.
+Two sections, **Standards** and **Spec**, as the top of `REVIEW.md` sets. Each
+finding as returned, grouped by severity within its axis. An axis with no
+findings says "none"; a skipped one says why.
