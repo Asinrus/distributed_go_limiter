@@ -14,16 +14,12 @@ passes against all five.
 ## What lives where
 | Path | Contents |
 |------|----------|
-| `ai-context/README.md` | This guide. |
+Paths in the repo are in the Map in `CLAUDE.md`. Beyond it:
+
+| Path | Contents |
+|------|----------|
 | GitHub Issues | Every open work item (dev or investigation), one issue per ticket, with triage labels and native "blocked by" edges — see "Tickets" below and `docs/adr/0025-work-items-live-in-github-issues.md`. |
-| `ai-context/done/` | History: task files gated under the retired file tracker. Nothing new is added. |
-| `docs/adr/` | One file per ratified decision that's hard to reverse, surprising without context, and the result of a real trade-off — see `docs/adr/0025-work-items-live-in-github-issues.md`. |
-| `docs/client/` | User-facing backend docs (`redis.md`, `postgres.md`, `mongodb.md`, `etcd.md`). |
-| `.claude/agents/` | `architect.md`, `dev.md`, `investigator.md`, `tester.md` — the roles below, in executable form. |
-| `.claude/commands/` | `/verify` — full suite across every workspace module; dispatches the investigator on failure. |
-| `CLAUDE.md` | Layer-1 map: what this is, where things are, which role or skill a task goes to, build gotchas. **Ownership is split by section, because the file is two documents:** Map and Build gotchas follow the code, so **Dev** updates them in the same change that moves the code; What this is and Task routing record ratified process, so **the Architect** owns them. Either role fixes a plainly false claim in the other's section rather than leaving it to rot. |
-| `REVIEW.md` | Every rule a change is checked against, by Dev before handing off and by the reviewer after. |
-| `.claude/skills/` | `tdd` and `review` — how a change is written and how it is reviewed. |
+| `CLAUDE.md` | **Ownership is split by section, because the file is two documents:** Map and Build gotchas follow the code, so **Dev** updates them in the same change that moves the code; What this is and Task routing record ratified process, so **the Architect** owns them. Either role fixes a plainly false claim in the other's section rather than leaving it to rot. |
 
 `docs/internal/` no longer exists — it was gitignored, local-only, and absent
 from this workspace entirely. Its role is split between `docs/adr/`
@@ -41,13 +37,10 @@ authoritative definition** — read those, not a paraphrase here.
 | Investigator | sonnet | `.claude/agents/investigator.md` | Posts findings as a comment on the issue it's given |
 | Tester | haiku | `.claude/agents/tester.md` | Closes the issue once both gates pass — the only role that does |
 
-**Review** — Dev reports done → review → findings back to Dev → `/verify`
-and the tester. The review runs in a session that did not write the diff,
-with the review skill (`.claude/skills/review/SKILL.md`) against the
-merge-base with `main`; the spec is the GitHub issue, or the `.scratch`
-ticket in local mode. A blocker stops the branch before the gates; "should
-fix" is fixed before merge unless the user waives it with a reason; "minor"
-is the author's call. The checklist is [`REVIEW.md`](../REVIEW.md).
+**Review** — Dev reports done → review with the review skill
+(`.claude/skills/review/SKILL.md`) → findings back to Dev → `/verify` and the
+tester. Who may review and what each severity means:
+[`REVIEW.md`](../REVIEW.md).
 
 **Failure-handling loop** (the part no single agent file encodes) — on any
 verification failure (build error, failing test, unmet criterion): the

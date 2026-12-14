@@ -30,7 +30,7 @@ differs.
 | Task | Go to |
 |------|-------|
 | Idea to tickets | `/grill-with-docs` → `/to-spec` → `/to-tickets`, then `.claude/agents/architect.md` |
-| Implement a ticket | `.claude/agents/dev.md`, then `.claude/agents/tester.md` |
+| Implement a ticket | `.claude/agents/dev.md`, then `.claude/skills/review/SKILL.md` from a separate session, then `.claude/agents/tester.md` |
 | Bug or failing test | `.claude/agents/investigator.md` |
 | Run the suite | `/verify` (`.claude/commands/verify.md`) |
 | Write code | `.claude/agents/dev.md` + `.claude/skills/tdd/SKILL.md` + `REVIEW.md` |
