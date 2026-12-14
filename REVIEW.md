@@ -26,7 +26,7 @@ checks its own diff against the same list before handing off.
 | S3 | Every store passes `core/storetest.Run` against its real vendor in a container — the proof of provider-swap (AC-46) | a new store tested only by its own `_test.go`; a storetest case skipped for one backend | blocker |
 | S4 | `examples/` stays un-abstracted: one `main` per backend, no shared package | `examples/internal/httpx` used by two examples | blocker |
 | S5 | Code a test controls never calls `time.Now()`: `WithClock` on distributed paths, `newLocalBucketClock` on the local one | `time.Now()` inside a store or in `core/ops.go` | blocker |
-| S6 | v1 is a single bandwidth per bucket; nothing from the deferred list (multi-bandwidth, async API, verbose diagnostics, batching, config replacement/versioning, grid providers) | a `Bandwidths []Bandwidth` field; a `ConsumeAsync` | blocker |
+| S6 | v1 is a single bandwidth per bucket; nothing from the deferred list (multi-bandwidth, async API, verbose diagnostics, batching, config replacement/versioning, grid integrations) | a `Bandwidths []Bandwidth` field; a `ConsumeAsync` | blocker |
 | S7 | A `go.mod` directive is the floor its own dependencies force, no `toolchain` line ([ADR 0024](docs/adr/0024-go-directive-is-per-module.md)); the CI pin is a separate knob ([ADR 0023](docs/adr/0023-ci-toolchain-pin-tracks-a-supported-release-line.md)) | `go 1.26` raised with no dependency forcing it; directive and CI pin bumped together | blocker |
 | S8 | Glossary terms from [CONTEXT.md](CONTEXT.md); "provider" only in "provider-swap" | "the Redis provider"; "driver" for a store | should fix |
 
