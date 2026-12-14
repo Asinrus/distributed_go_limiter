@@ -14,14 +14,12 @@ passes against all five.
 ## What lives where
 | Path | Contents |
 |------|----------|
-| `ai-context/README.md` | This guide. |
+Paths in the repo are in the Map in `CLAUDE.md`. Beyond it:
+
+| Path | Contents |
+|------|----------|
 | GitHub Issues | Every open work item (dev or investigation), one issue per ticket, with triage labels and native "blocked by" edges — see "Tickets" below and `docs/adr/0025-work-items-live-in-github-issues.md`. |
-| `ai-context/done/` | History: task files gated under the retired file tracker. Nothing new is added. |
-| `docs/adr/` | One file per ratified decision that's hard to reverse, surprising without context, and the result of a real trade-off — see `docs/adr/0025-work-items-live-in-github-issues.md`. |
-| `docs/client/` | User-facing backend docs (`redis.md`, `postgres.md`, `mongodb.md`, `etcd.md`). |
-| `.claude/agents/` | `architect.md`, `dev.md`, `investigator.md`, `tester.md` — the roles below, in executable form. |
-| `.claude/commands/` | `/verify` — full suite across every workspace module; dispatches the investigator on failure. |
-| `CLAUDE.md` | Code map + build/test commands + the ratified vocabulary and conventions. **Ownership is split by section, because the file is two documents:** Layout, Go version and Build & test follow the code, so **Dev** updates them in the same change that moves the code; What this is, Vocabulary, Process & context and Conventions record ratified decisions, so **the Architect** owns them. The single-owner rule here previously named Dev for all of it and was overridden three times in a row — the practice was right and the rule was wrong. Either role fixes a plainly false claim in the other's section rather than leaving it to rot. |
+| `CLAUDE.md` | **Ownership is split by section, because the file is two documents:** Map and Build gotchas follow the code, so **Dev** updates them in the same change that moves the code; What this is and Task routing record ratified process, so **the Architect** owns them. Either role fixes a plainly false claim in the other's section rather than leaving it to rot. |
 
 `docs/internal/` no longer exists — it was gitignored, local-only, and absent
 from this workspace entirely. Its role is split between `docs/adr/`
@@ -34,10 +32,15 @@ authoritative definition** — read those, not a paraphrase here.
 
 | Role | Model | Definition | Owns |
 |------|-------|-----------|------|
-| Architect | opus | `.claude/agents/architect.md` | `docs/adr/`, ticket specs (AC ids, Test scenarios), `CLAUDE.md`'s convention sections |
-| Dev | sonnet | `.claude/agents/dev.md` | Go source, tests, `CLAUDE.md`'s code-map sections |
+| Architect | opus | `.claude/agents/architect.md` | `docs/adr/`, `REVIEW.md`, ticket specs (AC ids, Test scenarios), `CLAUDE.md`'s What this is and Task routing |
+| Dev | sonnet | `.claude/agents/dev.md` | Go source, tests, `CLAUDE.md`'s Map and Build gotchas |
 | Investigator | sonnet | `.claude/agents/investigator.md` | Posts findings as a comment on the issue it's given |
 | Tester | haiku | `.claude/agents/tester.md` | Closes the issue once both gates pass — the only role that does |
+
+**Review** — Dev reports done → review with the review skill
+(`.claude/skills/review/SKILL.md`) → findings back to Dev → `/verify` and the
+tester. Who may review and what each severity means:
+[`REVIEW.md`](../REVIEW.md).
 
 **Failure-handling loop** (the part no single agent file encodes) — on any
 verification failure (build error, failing test, unmet criterion): the
@@ -51,18 +54,15 @@ Investigator on failure automatically, so the loop starts without anyone
 remembering to start it.
 
 ## Key decisions (v1)
-- **Single bandwidth per bucket.** Deferred: multi-bandwidth, async API, verbose
-  diagnostics, optimization/batching, config replacement + versioning, grid providers.
+Single bandwidth per bucket, a transport-free `core` and `core.ErrStore` are
+rules S6, S1 and S2 in [`REVIEW.md`](../REVIEW.md). Besides those:
 - `Bucket` methods take `ctx` and return `error` (local ignores ctx and returns
   only argument/config errors; distributed surfaces I/O + cancellation) — calling
   code stays identical across backends.
 - Config is supplied at bucket-build time and **not stored**; nodes sharing a key
   must use matching config.
-- **`core` is protocol-agnostic.** No HTTP (or gRPC, or any transport) inside the
-  library — an adapter belongs in the caller. Store failures are made *identifiable*
-  instead: they wrap `core.ErrStore`, and the caller decides fail-open vs
-  fail-closed with `errors.Is(err, core.ErrStore)`. Core never picks a status code,
-  a response shape, or a degradation policy.
+- `core` never picks a status code, a response shape or a degradation policy;
+  the caller decides fail-open vs fail-closed with `errors.Is(err, core.ErrStore)`.
 - Postgres v1: `SELECT … FOR UPDATE` only (advisory-lock strategy deferred).
 
 ## Tickets
