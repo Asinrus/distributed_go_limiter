@@ -117,6 +117,9 @@ func TestEtcdConformance(t *testing.T) {
 	storetest.Run(t, func(now func() int64) *core.ProxyManager {
 		return etcdstore.NewProxyManager(cli, etcdstore.WithProxyOption(core.WithClock(now)))
 	})
+	t.Run("AC52_StoreHonoursDeadContext", func(t *testing.T) {
+		storetest.RunCASStore(t, func() core.CASStore { return etcdstore.NewTestStore(cli) })
+	})
 }
 
 // countLeases returns the number of leases currently live on the cluster.

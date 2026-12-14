@@ -65,6 +65,9 @@ func TestPostgresConformance(t *testing.T) {
 	storetest.Run(t, func(now func() int64) *core.ProxyManager {
 		return pgstore.NewProxyManager(pool, pgstore.WithProxyOption(core.WithClock(now)))
 	})
+	t.Run("AC52_StoreHonoursDeadContext", func(t *testing.T) {
+		storetest.RunLockStore(t, func() core.LockStore { return pgstore.NewStore(pool) })
+	})
 }
 
 // AC-45: expired state reads as a fresh bucket, and RemoveExpired sweeps the rows.
