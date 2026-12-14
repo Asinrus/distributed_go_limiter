@@ -204,6 +204,9 @@ func NewProxyManager(cli *clientv3.Client, opts ...Option) *core.ProxyManager {
 	for _, o := range opts {
 		o(&c)
 	}
-	s := &store{cli: cli, prefix: c.prefix, leases: make(map[string]clientv3.LeaseID)}
-	return core.NewCASProxyManager(s, c.coreOpts...)
+	return core.NewCASProxyManager(newStore(cli, c.prefix), c.coreOpts...)
+}
+
+func newStore(cli *clientv3.Client, prefix string) *store {
+	return &store{cli: cli, prefix: prefix, leases: make(map[string]clientv3.LeaseID)}
 }
