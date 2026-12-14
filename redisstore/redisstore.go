@@ -123,6 +123,9 @@ func NewProxyManager(rdb redis.Cmdable, opts ...Option) *core.ProxyManager {
 	for _, o := range opts {
 		o(&c)
 	}
-	s := &store{rdb: rdb, prefix: c.prefix}
-	return core.NewCASProxyManager(s, c.coreOpts...)
+	return core.NewCASProxyManager(newStore(rdb, c.prefix), c.coreOpts...)
+}
+
+func newStore(rdb redis.Cmdable, prefix string) *store {
+	return &store{rdb: rdb, prefix: prefix}
 }
