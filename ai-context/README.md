@@ -36,7 +36,7 @@ authoritative definition** — read those, not a paraphrase here.
 
 | Role | Model | Definition | Owns |
 |------|-------|-----------|------|
-| Architect | opus | `.claude/agents/architect.md` | `docs/adr/`, ticket specs (AC ids, Test scenarios), `CLAUDE.md`'s What this is and Task routing |
+| Architect | opus | `.claude/agents/architect.md` | `docs/adr/`, `REVIEW.md`, ticket specs (AC ids, Test scenarios), `CLAUDE.md`'s What this is and Task routing |
 | Dev | sonnet | `.claude/agents/dev.md` | Go source, tests, `CLAUDE.md`'s Map and Build gotchas |
 | Investigator | sonnet | `.claude/agents/investigator.md` | Posts findings as a comment on the issue it's given |
 | Tester | haiku | `.claude/agents/tester.md` | Closes the issue once both gates pass — the only role that does |
@@ -61,18 +61,15 @@ Investigator on failure automatically, so the loop starts without anyone
 remembering to start it.
 
 ## Key decisions (v1)
-- **Single bandwidth per bucket.** Deferred: multi-bandwidth, async API, verbose
-  diagnostics, optimization/batching, config replacement + versioning, grid providers.
+Single bandwidth per bucket, a transport-free `core` and `core.ErrStore` are
+rules S6, S1 and S2 in [`REVIEW.md`](../REVIEW.md). Besides those:
 - `Bucket` methods take `ctx` and return `error` (local ignores ctx and returns
   only argument/config errors; distributed surfaces I/O + cancellation) — calling
   code stays identical across backends.
 - Config is supplied at bucket-build time and **not stored**; nodes sharing a key
   must use matching config.
-- **`core` is protocol-agnostic.** No HTTP (or gRPC, or any transport) inside the
-  library — an adapter belongs in the caller. Store failures are made *identifiable*
-  instead: they wrap `core.ErrStore`, and the caller decides fail-open vs
-  fail-closed with `errors.Is(err, core.ErrStore)`. Core never picks a status code,
-  a response shape, or a degradation policy.
+- `core` never picks a status code, a response shape or a degradation policy;
+  the caller decides fail-open vs fail-closed with `errors.Is(err, core.ErrStore)`.
 - Postgres v1: `SELECT … FOR UPDATE` only (advisory-lock strategy deferred).
 
 ## Tickets
