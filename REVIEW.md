@@ -58,7 +58,7 @@ Seams, test quality and what may be faked are defined by the
 | ID | Rule | e.g. a violation | Severity |
 |----|------|------------------|----------|
 | S19 | Consumer docs live in `docs/client/`: configuration, semantics, gotchas — not run steps (those go in the program's doc comment) | `docker compose up` in `docs/client/redis.md` | should fix |
-| S20 | Prose never tracks what git or the issue tracker answers | a "status" column; a file inventory | should fix |
+| S20 | Prose never tracks what git or the issue tracker answers | a "status" column; a hand-kept list of files — a routing map such as the CLAUDE.md Map is not one | should fix |
 | S21 | A cross-reference points at a file that exists and is visible to the reader | a godoc link to a gitignored path | should fix |
 | S22 | Commands and scripts discover their inputs instead of hardcoding them | a script listing modules instead of reading `go.work` | should fix |
 | S23 | What the library applies at boot (schema, migrations) is also exposed as data, from the same source | DDL only reachable by calling `Init` | minor |
