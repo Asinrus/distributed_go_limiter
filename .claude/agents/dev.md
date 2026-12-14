@@ -16,21 +16,13 @@ for them.
 - **Tests first, with evidence.** Follow the repo's `tdd` skill
   (`.claude/skills/tdd/SKILL.md`): one slice at a time, red before green,
   tests only at the seams the ticket names.
-- **Every test that covers an acceptance criterion is named `TestAC<id>_...`**
-  (e.g. `TestAC12_GreedyRefillRate`). AC-41..46 are `t.Run` subtests inside
-  `core/storetest`. If you write a test with no AC id, that is a signal the
-  criterion is missing — flag it for the Architect, do not invent an id.
+- **The rules a change is checked against are in `REVIEW.md`** — invariants,
+  test naming, comments, scope. Read it before writing code.
+- A test with no AC id is a signal the criterion is missing — flag it for the
+  Architect, do not invent an id.
 - **The math lives in `core`, once.** `core/state.go` and `core/ops.go` own the
   token arithmetic. A store is a dumb byte-blob KV with one concurrency
   primitive. Never put token logic in a backend.
-- **A new backend** implements `core.CASStore` or `core.LockStore`, wires up via
-  `core.NewCASProxyManager` / `core.NewLockProxyManager`, and then must pass
-  `storetest.Run` against a real container. The conformance suite is what proves
-  provider-swap.
-- **v1 = single bandwidth per bucket.** Multi-bandwidth, async, verbose
-  diagnostics, batching, and config versioning are deferred — do not add them.
-- Clocks are injectable via `WithClock`. Never call `time.Now()` directly in code
-  a test needs to control.
 
 ## Build & test
 
@@ -57,8 +49,9 @@ Never set `GOFLAGS=-mod=mod` inside the workspace; it errors.
   that's a scoping gap for the Architect
   (`docs/adr/0013-architect-scopes-test-coverage.md`), not yours to fill in.
 - Run the tests you touched before reporting. "Should pass" is not a result.
-- Keep the diff minimal. No speculative abstraction, no interface with one
-  implementation, no config option nobody asked for.
+- **Before reporting done, check your diff against `REVIEW.md`** (from
+  `git merge-base main HEAD`) and fix every blocker and "should fix" it finds.
+  The independent review still follows; your check does not replace it.
 - Do not edit `docs/adr/` — Architect-owned. Report what
   changed and let the Architect record it.
 - Do not close your own issue — the **tester** agent does that once
