@@ -18,6 +18,12 @@ func TestInMemoryConformance(t *testing.T) {
 	})
 }
 
+// AC-52: the reference CASStore passes the store-level context suite it defines.
+// core has no reference LockStore, so RunLockStore runs only against pgstore.
+func TestAC52_MemStoreHonoursDeadContext(t *testing.T) {
+	storetest.RunCASStore(t, func() core.CASStore { return core.NewMemStore() })
+}
+
 // An invalid config is rejected at construction on the distributed path too, not
 // just LocalBucket — same error, same place, whichever provider you swap in.
 func TestInvalidConfig_ProxyBucket(t *testing.T) {
