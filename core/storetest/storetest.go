@@ -2,6 +2,7 @@
 // Every provider (in-memory, Redis, Postgres, MongoDB, etcd) runs the SAME
 // suite against a *core.ProxyManager — this is how the provider-swap goal
 // (AC-46) is verified: one test body, only the constructor differs.
+// RunCASStore and RunLockStore take the store value itself, below the executor.
 //
 // It is a normal (non-_test.go) package, not a _test.go file, because Go
 // cannot share test code across module boundaries and each backend lives in
@@ -65,6 +66,138 @@ func Run(t *testing.T, factory func(now func() int64) *core.ProxyManager) {
 	t.Run("AC57_ConsumeAsMuchAsPossible", func(t *testing.T) { testConsumeAsMuchAsPossible(t, factory) })
 	t.Run("AC58_BlockingConsume", func(t *testing.T) { testBlockingConsume(t, factory) })
 	t.Run("AC59_ClampAndRefundAcrossBackends", func(t *testing.T) { testClampAndRefund(t, factory) })
+}
+
+// RunCASStore checks that a core.CASStore honours an already-cancelled or
+// already-expired context: every method returns an error matching the
+// context's own, and a cancelled CompareAndSwap writes nothing. factory returns
+// a store over the backend under test; each case calls it once.
+//
+// It asserts on the store directly, below the executor's ctx guard, which
+// would otherwise mask a store that ignores its context.
+func RunCASStore(t *testing.T, factory func() core.CASStore) {
+	t.Helper()
+	t.Run("AC52_DeadContextReturnsItsError", func(t *testing.T) {
+		for _, dc := range deadContexts(t) {
+			t.Run(dc.name, func(t *testing.T) {
+				s, key := factory(), newKey()
+				_, _, err := s.GetState(dc.ctx, key)
+				wantCtxErr(t, "GetState", err, dc.want)
+				_, err = s.CompareAndSwap(dc.ctx, key, nil, []byte("new"), time.Minute)
+				wantCtxErr(t, "CompareAndSwap", err, dc.want)
+				wantCtxErr(t, "Remove", s.Remove(dc.ctx, key), dc.want)
+			})
+		}
+	})
+	t.Run("AC52_CancelledCompareAndSwapDoesNotWrite", func(t *testing.T) {
+		ctx := context.Background()
+		s, key := factory(), newKey()
+		seed := []byte("seed")
+		swapped, err := s.CompareAndSwap(ctx, key, nil, seed, time.Minute)
+		mustNoErr(t, err)
+		if !swapped {
+			t.Fatal("seeding a fresh key did not swap")
+		}
+
+		_, err = s.CompareAndSwap(cancelledContext(), key, seed, []byte("overwritten"), time.Minute)
+		wantCtxErr(t, "CompareAndSwap", err, context.Canceled)
+
+		got, found, err := s.GetState(ctx, key)
+		mustNoErr(t, err)
+		if !found || string(got) != string(seed) {
+			t.Fatalf("after cancelled CompareAndSwap: state=%q found=%v, want %q", got, found, seed)
+		}
+	})
+	t.Run("AC52_CancelledTryConsumeLeavesTokenUnspent", func(t *testing.T) {
+		testCancelledTryConsume(t, core.NewCASProxyManager(factory()))
+	})
+}
+
+// RunLockStore is RunCASStore for a core.LockStore: Do and Remove return the
+// dead context's error, and a cancelled Do writes nothing.
+func RunLockStore(t *testing.T, factory func() core.LockStore) {
+	t.Helper()
+	write := func(state []byte) func([]byte, bool) ([]byte, bool, error) {
+		return func([]byte, bool) ([]byte, bool, error) { return state, true, nil }
+	}
+	t.Run("AC52_DeadContextReturnsItsError", func(t *testing.T) {
+		for _, dc := range deadContexts(t) {
+			t.Run(dc.name, func(t *testing.T) {
+				s, key := factory(), newKey()
+				wantCtxErr(t, "Do", s.Do(dc.ctx, key, time.Minute, write([]byte("new"))), dc.want)
+				wantCtxErr(t, "Remove", s.Remove(dc.ctx, key), dc.want)
+			})
+		}
+	})
+	t.Run("AC52_CancelledDoDoesNotWrite", func(t *testing.T) {
+		ctx := context.Background()
+		s, key := factory(), newKey()
+		seed := []byte("seed")
+		mustNoErr(t, s.Do(ctx, key, time.Minute, write(seed)))
+
+		err := s.Do(cancelledContext(), key, time.Minute, write([]byte("overwritten")))
+		wantCtxErr(t, "Do", err, context.Canceled)
+
+		var got []byte
+		var found bool
+		mustNoErr(t, s.Do(ctx, key, 0, func(old []byte, ok bool) ([]byte, bool, error) {
+			got, found = append([]byte(nil), old...), ok
+			return nil, false, nil
+		}))
+		if !found || string(got) != string(seed) {
+			t.Fatalf("after cancelled Do: state=%q found=%v, want %q", got, found, seed)
+		}
+	})
+	t.Run("AC52_CancelledTryConsumeLeavesTokenUnspent", func(t *testing.T) {
+		testCancelledTryConsume(t, core.NewLockProxyManager(factory()))
+	})
+}
+
+type deadContext struct {
+	name string
+	ctx  context.Context
+	want error
+}
+
+func deadContexts(t *testing.T) []deadContext {
+	expired, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	t.Cleanup(cancel)
+	return []deadContext{
+		{"cancelled", cancelledContext(), context.Canceled},
+		{"expired", expired, context.DeadlineExceeded},
+	}
+}
+
+func cancelledContext() context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	return ctx
+}
+
+func wantCtxErr(t *testing.T, op string, err, want error) {
+	t.Helper()
+	if !errors.Is(err, want) || errors.Is(err, core.ErrStore) {
+		t.Errorf("%s on a dead context: err=%v, want errors.Is %v and not core.ErrStore", op, err, want)
+	}
+}
+
+// AC-52, bucket level: a cancelled TryConsume returns the bare context error,
+// not ErrStore (docs/adr/0015-cancellation-is-not-a-store-failure.md), and
+// spends nothing. It pins the ADR 0015 error shape per backend and is not a
+// store-sensitivity check: the executor's ctx guard answers before the store is called.
+func testCancelledTryConsume(t *testing.T, pm *core.ProxyManager) {
+	const capacity = 10
+	b := mustBucket(t, pm, newKey(), slowConfig(capacity))
+
+	ok, err := b.TryConsume(cancelledContext(), 1)
+	if ok || !errors.Is(err, context.Canceled) || errors.Is(err, core.ErrStore) {
+		t.Fatalf("cancelled TryConsume: ok=%v err=%v, want false and bare context.Canceled", ok, err)
+	}
+	av, err := b.AvailableTokens(context.Background())
+	mustNoErr(t, err)
+	if av != capacity {
+		t.Fatalf("available=%d want %d, the cancelled call spent a token", av, capacity)
+	}
 }
 
 // AC-41: different keys are independent buckets.
