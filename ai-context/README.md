@@ -40,7 +40,8 @@ authoritative definition** — read those, not a paraphrase here.
 **Review** — Dev reports done → review with the review skill
 (`.claude/skills/review/SKILL.md`) → findings back to Dev → `/verify` and the
 tester. Who may review and what each severity means:
-[`REVIEW.md`](../REVIEW.md).
+[`REVIEW.md`](../REVIEW.md). A PR body follows
+[`.github/pull_request_template.md`](../.github/pull_request_template.md).
 
 **Failure-handling loop** (the part no single agent file encodes) — on any
 verification failure (build error, failing test, unmet criterion): the
