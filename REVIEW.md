@@ -7,8 +7,9 @@ checks its own diff against the same list before handing off.
 - Two axes, **Standards** and **Spec**, reported separately and never ranked
   together: a change can follow every standard and build the wrong thing, or
   the reverse.
-- Each finding cites its ID or smell name, quotes the hunk, and carries a
-  severity:
+- Each finding is one line:
+  `<severity> <ID or smell> path:line — what is wrong → fix`. No quoted hunk,
+  no praise, no list of what is fine. Severities:
   - **blocker** — the branch does not go on to the gates until it is fixed;
   - **should fix** — fixed before merge, unless the user waives it with a reason;
   - **minor** — the author may decline.
@@ -85,7 +86,7 @@ lower with a reason.
 ## Spec
 
 The source is the ticket: What to build, Acceptance criteria, Test scenarios,
-Closed questions. Each finding quotes the ticket line it rests on.
+Closed questions. Each finding quotes the ticket line it rests on (one line).
 
 | ID | Check | Severity |
 |----|-------|----------|
