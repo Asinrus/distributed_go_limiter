@@ -27,8 +27,8 @@ section of `REVIEW.md`:
 - **Standards** — § Standards and § Smells. Diff only.
 - **Spec** — § Spec, the ticket text, and `git log <ref>..HEAD`.
 
-Each returns findings only, in the form the top of `REVIEW.md` sets, plus
-`path:line` and one line on what is wrong. Neither fixes anything. A problem with no ID or smell is not a finding: list it
+Each returns findings only, in the form the top of `REVIEW.md` sets. Neither
+fixes anything. A problem with no ID or smell is not a finding: list it
 under "Outside the checklist", without a severity.
 
 ## 4. Report
